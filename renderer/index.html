@@ -31,7 +31,13 @@
   <div class="panels">
     <!-- 开始 -->
     <div class="panel active" id="panel-home">
-      <div class="group group-clipboard">
+      <div class="group group-clipboard" data-collapse-priority="1">
+        <button class="group-collapse-btn" type="button" aria-expanded="false" title="剪贴板">
+          <span class="group-collapse-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="M5.5 2h5v2.2h-5z"/><path d="M5.5 3.1H4a1 1 0 0 0-1 1v9.4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.1a1 1 0 0 0-1-1h-1.5"/></svg>
+          </span>
+          <span class="group-collapse-label">剪贴板<svg class="group-collapse-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 3.6L5 6.4l2.8-2.8"/></svg></span>
+        </button>
         <div class="group-title">剪贴板</div>
         <div class="group-body">
           <div class="row">
@@ -136,7 +142,13 @@
           </div>
         </div>
       </div>
-      <div class="group group-page">
+      <div class="group group-page" data-collapse-priority="3">
+        <button class="group-collapse-btn" type="button" aria-expanded="false" title="页面">
+          <span class="group-collapse-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="M4 1.8h5.5L12.8 5v9.2H4z"/><path d="M9.5 1.8V5h3.3M6 8h4M6 10.8h4"/></svg>
+          </span>
+          <span class="group-collapse-label">页面<svg class="group-collapse-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 3.6L5 6.4l2.8-2.8"/></svg></span>
+        </button>
         <div class="group-title">页面</div>
         <div class="group-body">
           <div class="row">
@@ -152,7 +164,13 @@
           </div>
         </div>
       </div>
-      <div class="group group-edit">
+      <div class="group group-edit" data-collapse-priority="2">
+        <button class="group-collapse-btn" type="button" aria-expanded="false" title="编辑">
+          <span class="group-collapse-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.5"/><path d="M10.2 10.2l4.1 4.1"/></svg>
+          </span>
+          <span class="group-collapse-label">编辑<svg class="group-collapse-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 3.6L5 6.4l2.8-2.8"/></svg></span>
+        </button>
         <div class="group-title">编辑</div>
         <div class="group-body">
           <div class="row">
@@ -320,6 +338,7 @@
     <div class="popover-title">突出显示</div>
     <div class="palette" id="highlightPalette"></div>
   </div>
+  <div class="popover ribbon-group-popover" id="ribbonGroupPopover" hidden></div>
   <button class="ribbon-expand" id="btnRibbonExpand" type="button" title="展开详细工具" aria-label="展开详细工具" aria-expanded="false">
     <svg viewBox="0 0 16 16" aria-hidden="true" width="15" height="15"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="4" r="1.5" fill="#fff" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="8" r="1.5" fill="#fff" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="12" r="1.5" fill="#fff" stroke="currentColor" stroke-width="1.2"/></svg>
   </button>

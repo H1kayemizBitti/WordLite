@@ -497,25 +497,109 @@ editor.view.dom.addEventListener('dragstart', (event) => {
 
 /* ---------------- 选项卡 ---------------- */
 
-// 功能区按组换行后，每行第一组左侧的竖线要去掉；offsetTop 只能等布局完成再量
-let ribbonRowsFrame = 0
+// 窄窗单行折叠：按优先级把次要分组收成图标，保证字体与段落始终完整可用
+const ribbonGroupPopover = document.querySelector('#ribbonGroupPopover')
+let ribbonLayoutFrame = 0
+let openCollapsedGroup = null
+let openCollapsedBody = null
 
-function updateRibbonRows () {
-  const panel = document.querySelector('#ribbon .panel.active')
-  if (!panel) return
-  let lastTop = null
-  panel.querySelectorAll(':scope > .group').forEach((group) => {
-    const top = Math.round(group.offsetTop)
-    group.classList.toggle('row-start', lastTop === null || top !== lastTop)
-    lastTop = top
+function closeRibbonGroupPopover () {
+  if (openCollapsedGroup && openCollapsedBody) {
+    openCollapsedGroup.appendChild(openCollapsedBody)
+    const btn = openCollapsedGroup.querySelector(':scope > .group-collapse-btn')
+    if (btn) {
+      btn.classList.remove('active')
+      btn.setAttribute('aria-expanded', 'false')
+    }
+  }
+  openCollapsedGroup = null
+  openCollapsedBody = null
+  if (ribbonGroupPopover) {
+    ribbonGroupPopover.hidden = true
+    ribbonGroupPopover.textContent = ''
+  }
+}
+
+function positionRibbonGroupPopover () {
+  if (!ribbonGroupPopover || ribbonGroupPopover.hidden || !openCollapsedGroup) return
+  const btn = openCollapsedGroup.querySelector(':scope > .group-collapse-btn')
+  const ribbon = document.querySelector('#ribbon')
+  if (!btn || !ribbon) return
+  const ribbonRect = ribbon.getBoundingClientRect()
+  const btnRect = btn.getBoundingClientRect()
+  const popWidth = ribbonGroupPopover.offsetWidth
+  const maxLeft = Math.max(8, window.innerWidth - popWidth - 8)
+  const left = Math.min(maxLeft, Math.max(8, btnRect.left - ribbonRect.left))
+  ribbonGroupPopover.style.left = `${left}px`
+}
+
+function openRibbonGroupPopover (group) {
+  if (!ribbonGroupPopover || !group) return
+  if (openCollapsedGroup === group) {
+    closeRibbonGroupPopover()
+    return
+  }
+  closePopovers()
+  const body = group.querySelector(':scope > .group-body')
+  const btn = group.querySelector(':scope > .group-collapse-btn')
+  if (!body || !btn) return
+  const titleText = group.querySelector(':scope > .group-title')?.textContent?.trim() || ''
+  ribbonGroupPopover.textContent = ''
+  if (titleText) {
+    const titleEl = document.createElement('div')
+    titleEl.className = 'ribbon-group-popover-title'
+    titleEl.textContent = titleText
+    ribbonGroupPopover.appendChild(titleEl)
+  }
+  ribbonGroupPopover.appendChild(body)
+  openCollapsedGroup = group
+  openCollapsedBody = body
+  btn.classList.add('active')
+  btn.setAttribute('aria-expanded', 'true')
+  ribbonGroupPopover.hidden = false
+  positionRibbonGroupPopover()
+}
+
+document.querySelectorAll('#ribbon .group-collapse-btn').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    const group = btn.closest('.group')
+    if (group?.classList.contains('collapsed')) openRibbonGroupPopover(group)
+  })
+})
+
+if (ribbonGroupPopover) {
+  ribbonGroupPopover.addEventListener('click', (e) => {
+    if (e.target.closest('button')) closeRibbonGroupPopover()
   })
 }
 
-function scheduleRibbonRows () {
-  if (ribbonRowsFrame) return
-  ribbonRowsFrame = requestAnimationFrame(() => {
-    ribbonRowsFrame = 0
-    updateRibbonRows()
+function updateRibbonLayout () {
+  const panel = document.querySelector('#ribbon .panel.active')
+  if (!panel) return
+  const prevOpenGroup = openCollapsedGroup && panel.contains(openCollapsedGroup) ? openCollapsedGroup : null
+  if (prevOpenGroup) closeRibbonGroupPopover()
+  const collapsibles = Array.from(panel.querySelectorAll(':scope > .group[data-collapse-priority]'))
+    .sort((a, b) => Number(a.dataset.collapsePriority) - Number(b.dataset.collapsePriority))
+  collapsibles.forEach((group) => group.classList.remove('collapsed'))
+  const style = getComputedStyle(panel)
+  const available = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const groups = Array.from(panel.querySelectorAll(':scope > .group'))
+  const usedWidth = () => groups.reduce((sum, g) => sum + g.getBoundingClientRect().width, 0)
+  for (const group of collapsibles) {
+    if (usedWidth() <= available + 1) break
+    group.classList.add('collapsed')
+  }
+  if (prevOpenGroup && prevOpenGroup.classList.contains('collapsed')) {
+    openRibbonGroupPopover(prevOpenGroup)
+  }
+}
+
+function scheduleRibbonLayout () {
+  if (ribbonLayoutFrame) return
+  ribbonLayoutFrame = requestAnimationFrame(() => {
+    ribbonLayoutFrame = 0
+    updateRibbonLayout()
   })
 }
 
@@ -526,13 +610,13 @@ document.querySelectorAll('.tab').forEach((tab) => {
     document.querySelector(`#panel-${tab.dataset.tab}`).classList.add('active')
     syncToolbar()
     closePopovers()
-    scheduleRibbonRows()
+    updateRibbonLayout()
   })
 })
 
-window.addEventListener('resize', scheduleRibbonRows)
-if (document.fonts?.ready) document.fonts.ready.then(scheduleRibbonRows)
-scheduleRibbonRows()
+window.addEventListener('resize', scheduleRibbonLayout)
+if (document.fonts?.ready) document.fonts.ready.then(scheduleRibbonLayout)
+updateRibbonLayout()
 
 /* ---------------- 下拉框填充 ---------------- */
 
@@ -3086,6 +3170,7 @@ function placePopover (popover, button) {
 document.querySelector('#btnFontColor').addEventListener('click', (e) => {
   e.stopPropagation()
   highlightPopover.hidden = true
+  closeRibbonGroupPopover()
   placePopover(colorPopover, e.currentTarget)
   colorPopover.hidden = !colorPopover.hidden
 })
@@ -3093,6 +3178,7 @@ document.querySelector('#btnFontColor').addEventListener('click', (e) => {
 document.querySelector('#btnHighlight').addEventListener('click', (e) => {
   e.stopPropagation()
   colorPopover.hidden = true
+  closeRibbonGroupPopover()
   placePopover(highlightPopover, e.currentTarget)
   highlightPopover.hidden = !highlightPopover.hidden
 })
@@ -3100,10 +3186,11 @@ document.querySelector('#btnHighlight').addEventListener('click', (e) => {
 function closePopovers () {
   colorPopover.hidden = true
   highlightPopover.hidden = true
+  closeRibbonGroupPopover()
 }
 
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.popover') && !e.target.closest('.swatch')) closePopovers()
+  if (!e.target.closest('.popover') && !e.target.closest('.swatch') && !e.target.closest('.group-collapse-btn')) closePopovers()
 })
 
 /* ---------------- 快捷键 ---------------- */
@@ -3206,6 +3293,11 @@ document.addEventListener('keydown', (e) => {
       if (isContextMenuOpen()) {
         e.preventDefault()
         closeContextMenu(true)
+        return
+      }
+      if (ribbonGroupPopover && !ribbonGroupPopover.hidden) {
+        e.preventDefault()
+        closeRibbonGroupPopover()
         return
       }
       if (!findBar.hidden) {

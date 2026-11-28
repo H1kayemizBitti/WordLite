@@ -2164,7 +2164,7 @@ pub fn run() {
                                 results.defaultFormatLabels = false;
                                 results.labelError = String(labelError);
                             }}
-                            // 工具栏按组换行：任何宽度下控件都不被裁切；默认 1160 一行，窄窗两行
+                            // 工具栏始终单行折叠：任何宽度下保持 1 行，保留字体与段落完整，次要分组按优先级收成图标浮窗
                             try {{
                                 document.querySelector('#btnZoomReset').click();
                                 await new Promise((resolve) => setTimeout(resolve, 160));
@@ -2179,8 +2179,9 @@ pub fn run() {
                                     return box.left < group.left - 1 || box.right > group.right + 1 ||
                                         box.left < -1 || box.right > window.innerWidth + 1;
                                 }});
-                                // 下拉框文字不能被截断：用同一字体量当前选项的文字宽度
+                                // 下拉框文字不能被截断：用同一字体量当前可见选项的文字宽度
                                 const selectTextFits = Array.from(homePanel.querySelectorAll('select')).every((el) => {{
+                                    if (!el.clientWidth) return true;
                                     const style = getComputedStyle(el);
                                     const text = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '';
                                     const canvas = document.createElement('canvas');
@@ -2190,31 +2191,59 @@ pub fn run() {
                                         parseFloat(style.paddingRight) - 1;
                                     return ctx.measureText(text).width <= available;
                                 }});
+                                const collapsedTitles = homeGroupEls
+                                    .filter((el) => el.classList.contains('collapsed'))
+                                    .map((el) => el.querySelector(':scope > .group-title').textContent);
+                                const fontKept = !document.querySelector('.group-font').classList.contains('collapsed');
+                                const paraKept = !document.querySelector('.group-paragraph').classList.contains('collapsed');
                                 results.ribbonNoClip = clipped.length === 0 &&
                                     homePanel.scrollWidth <= homePanel.clientWidth + 1;
                                 results.ribbonSelectText = selectTextFits;
                                 results.ribbonRows = groupTops.size;
+                                results.ribbonCollapsedGroups = collapsedTitles;
                                 results.ribbonLayoutInfo = {{
                                     innerWidth: window.innerWidth,
                                     rows: groupTops.size,
                                     ribbonHeight: document.querySelector('#ribbon').getBoundingClientRect().height,
+                                    collapsed: collapsedTitles,
                                     groups: homeGroupEls.map((el) => {{
                                         const rect = el.getBoundingClientRect();
                                         return {{
                                             title: el.querySelector('.group-title').textContent,
+                                            collapsed: el.classList.contains('collapsed'),
                                             width: Math.round(rect.width),
                                             top: Math.round(rect.top)
                                         }};
                                     }}),
                                     clipped: clipped.map((el) => el.id || el.textContent.trim().slice(0, 8))
                                 }};
-                                // 1160 是默认窗口宽，应是一行；1024 的 CI 屏幕应是两行。
-                                const expectedRows = window.innerWidth >= 1155 ? 1 :
-                                    (window.innerWidth <= 1050 ? 2 : null);
                                 results.ribbonLayout = results.ribbonNoClip && results.ribbonSelectText &&
-                                    (expectedRows === null || groupTops.size === expectedRows) &&
-                                    document.querySelector('#ribbon').getBoundingClientRect().height < 340;
+                                    fontKept && paraKept &&
+                                    groupTops.size === 1 &&
+                                    document.querySelector('#ribbon').getBoundingClientRect().height < 185;
                                 results.ribbonSingleRow = groupTops.size === 1;
+                                // 窄窗下验证折叠浮窗：点开向下弹出、控件可见、Esc 关闭并归位
+                                let collapseOk = fontKept && paraKept;
+                                const firstCollapsedBtn = homePanel.querySelector('.group.collapsed > .group-collapse-btn');
+                                if (firstCollapsedBtn) {{
+                                    const collapsedGroup = firstCollapsedBtn.closest('.group');
+                                    firstCollapsedBtn.click();
+                                    await new Promise((resolve) => setTimeout(resolve, 80));
+                                    const pop = document.querySelector('#ribbonGroupPopover');
+                                    const popRect = pop.getBoundingClientRect();
+                                    const ribbonBox = document.querySelector('#ribbon').getBoundingClientRect();
+                                    const hasVisibleBtn = Array.from(pop.querySelectorAll('button')).some((b) => b.offsetWidth > 0);
+                                    const openOk = !pop.hidden && hasVisibleBtn &&
+                                        popRect.top >= ribbonBox.bottom - 2 &&
+                                        popRect.left >= 0 && popRect.right <= window.innerWidth + 1;
+                                    document.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Escape', bubbles: true }}));
+                                    await new Promise((resolve) => setTimeout(resolve, 60));
+                                    const closedOk = pop.hidden && !!collapsedGroup.querySelector(':scope > .group-body');
+                                    collapseOk = collapseOk && openOk && closedOk;
+                                }} else if (window.innerWidth < 1120) {{
+                                    collapseOk = false;
+                                }}
+                                results.ribbonCollapseOk = collapseOk;
                                 document.querySelector('#btnRibbonExpand').click();
                                 await new Promise((resolve) => setTimeout(resolve, 800));
                                 const detailSheet = document.querySelector('#toolDetail');
@@ -2266,6 +2295,7 @@ pub fn run() {
                                 results.ribbonSelectText = false;
                                 results.ribbonLayout = false;
                                 results.ribbonSingleRow = false;
+                                results.ribbonCollapseOk = false;
                                 results.ribbonRows = 0;
                                 results.ribbonDetail = false;
                                 results.ribbonDetailDocked = false;

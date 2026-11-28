@@ -200,11 +200,8 @@ body.file-drag-over::after {
 .panel {
   display: none;
   align-items: stretch;
-  /* 分组不压缩、不裁切：一行放不下时整组换到下一行，工具栏高度自动增加。
-     默认 1160 宽能放下一行；更窄时变成两行，按钮和下拉框始终完整。 */
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 4px 0;
+  /* 工具栏始终保持单行不挤压纸张高度；窄窗下按优先级把次要分组收成图标浮窗 */
+  flex-wrap: nowrap;
   padding: 6px 40px 4px 4px;
   min-height: 124px;
   overflow: hidden;
@@ -231,13 +228,13 @@ body.file-drag-over::after {
   flex-direction: column;
   padding: 0 5px;
   position: relative;
-  /* 分组按内容自然宽度排，窗口窄了由 .panel 整组换行，不在组内裁切控件 */
+  /* 分组按内容自然宽度排，宽度不够时由优先级控制整组折叠，不在组内裁切控件 */
   flex: 0 0 auto;
   min-width: 0;
   overflow: hidden;
 }
 
-/* 分组之间的竖线：上下留白，看起来更轻；换行后的行首分组不画线 */
+/* 分组之间的竖线：上下留白，看起来更轻 */
 .group + .group::before {
   content: '';
   position: absolute;
@@ -248,7 +245,101 @@ body.file-drag-over::after {
   background: var(--border);
 }
 
-.group.row-start::before { display: none; }
+/* 窄窗折叠态：保留小图标按钮 + 下拉箭头，点开向下弹出原分组面板 */
+.group.collapsed { padding: 0 3px; }
+.group.collapsed > .group-body,
+.group.collapsed > .group-title { display: none; }
+
+.group-collapse-btn {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 42px;
+  padding: 6px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  flex: 1;
+}
+
+.group.collapsed > .group-collapse-btn { display: flex; }
+.group-collapse-btn:hover { background: var(--hover-bg); }
+.group-collapse-btn.active {
+  background: var(--active-bg);
+  border-color: var(--theme-active-border, #c8d7f5);
+  color: var(--accent);
+}
+.group-collapse-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.group-collapse-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: #4b5563;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.group-collapse-btn:hover .group-collapse-icon,
+.group-collapse-btn.active .group-collapse-icon {
+  color: var(--accent);
+  border-color: var(--theme-active-border, #c8d7f5);
+}
+
+.group-collapse-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.group-collapse-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #5b6370;
+  white-space: nowrap;
+}
+
+.group-collapse-btn.active .group-collapse-label { color: var(--accent); }
+
+.group-collapse-arrow {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.ribbon-group-popover {
+  padding: 10px 12px;
+  max-width: calc(100vw - 16px);
+}
+
+.ribbon-group-popover[hidden] { display: none; }
+
+.ribbon-group-popover-title {
+  font-size: 11px;
+  color: #9097a3;
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+}
 
 /* 分组名放在底部（与常见办公软件一致） */
 .group-title {

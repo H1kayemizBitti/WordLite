@@ -90,7 +90,22 @@
     background: linear-gradient(transparent, #e0d6c5 18%, #e0d6c5 82%, transparent);
   }
   html[data-theme="paper-blue"] .group-title,
-  html[data-theme="paper-olive"] .group-title { color: #9a917f; }
+  html[data-theme="paper-olive"] .group-title,
+  html[data-theme="paper-blue"] .ribbon-group-popover-title,
+  html[data-theme="paper-olive"] .ribbon-group-popover-title { color: #9a917f; }
+  html[data-theme="paper-blue"] .group-collapse-icon,
+  html[data-theme="paper-olive"] .group-collapse-icon {
+    background: #fffdf7;
+    border-color: #d9d0bf;
+    color: #5e5a50;
+  }
+  html[data-theme="paper-blue"] .group-collapse-label,
+  html[data-theme="paper-olive"] .group-collapse-label { color: #7e786b; }
+  html[data-theme="paper-blue"] .popover,
+  html[data-theme="paper-olive"] .popover {
+    background: #fbf7ee;
+    border-color: #d8cfbe;
+  }
   html[data-theme="paper-blue"] .mini-label,
   html[data-theme="paper-blue"] .unit,
   html[data-theme="paper-blue"] .layout-row > label,
